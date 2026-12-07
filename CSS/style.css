@@ -1,4 +1,5 @@
 body{
+	height: 100%;
 	background: #6c757d;
 }
 
@@ -12,18 +13,18 @@ body{
 } */
 
 #Canvas-Container {
-	width: 100%;
-	height: 80%;
-
+	/* width: 100vh; */
+	height: 90vh;
 }
 
-#Game-Container { 
+#Game-Container {
 	width: 100%;
 	height: 100%;
-	line-height: 0; 
+	/* line-height: 0;
 	align-items: center;
-	justify-content: center;
+	justify-content: center; */
 }
+
 #Game-Container canvas { 
 	display: block; 
 	max-width: 100%; 

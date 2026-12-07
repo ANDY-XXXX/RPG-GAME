@@ -8,19 +8,19 @@ export class MenuScene extends Phaser.Scene{
 		const {width, height} = this.scale;
 
 		// Agregamos syle a la interfaz de menu / pausa
-		this.add.rectangle(width / 2, height / 2, width, height, 0x0077b6);
+		this.add.rectangle(width / 2, height / 2, width, height, 0x182238);
 		var y = height * .18;
 		this.add.text(width / 2, y, "ANDY-GAME", {
 			fontFamily: "Arial",
 			fontSize: "30px",
-			color: "#000000",
+			color: "#f4f0dc",
 			fontStyle: "bold",
 			resolution: window.devicePixelRatio || 2
 		}).setOrigin(.5);
 		y = height * .28;
 		this.add.text(width / 2, y, "El juego esta en pausa", {
 			fontSize: "18px",
-			color: "#b9c8e8",
+			color: "#d4dae7",
 			resolution: window.devicePixelRatio || 2
 		}).setOrigin(0.5);
 

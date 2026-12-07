@@ -1,11 +1,14 @@
+import { GAME_WIDTH, GAME_HEIGHT, GRAVITY } from "./constants.js";
+
 export function CreateGameConfig(canvas){
 	return {
 		type: Phaser.AUTO,	/* Declaramos AUTO para asegurar que utilice WEBGL o CANVAS */
 		parent: 'Game-Container', /* Donce cargara Phaser el canvas */
-		
+
 		// Dimenciones del Canvas
-		with: 150,
-		height:	600,
+		width: GAME_WIDTH,
+		height:	GAME_HEIGHT,
+		pixelArt: false,
 
 		// Auto escalado del CANVAS 
 		scale: {
@@ -14,18 +17,16 @@ export function CreateGameConfig(canvas){
 		},
 
 		// Fisicas de movimiento y coliciones
-		Physics: {
+		physics: {
 			default: 'arcade',
 			arcade: {
 				// Gravedad del objeto
-				gravity : {
-					y: 900
-				},
+				gravity : GRAVITY,
 				// Solo para ver su hitbox 
 				debug: true
 			}
 		},
 		// Las ecenas se cargaran del main.js
 		scene: canvas
-	}
+	};
 }
