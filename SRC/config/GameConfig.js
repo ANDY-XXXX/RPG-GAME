@@ -21,7 +21,7 @@ export function CreateGameConfig(canvas){
 			default: 'arcade',
 			arcade: {
 				// Gravedad del objeto
-				gravity : GRAVITY,
+				gravity : { y : GRAVITY },
 				// Solo para ver su hitbox 
 				debug: true
 			}

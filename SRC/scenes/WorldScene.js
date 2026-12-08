@@ -1,4 +1,4 @@
-import { TILE, GAME_HEIGHT, GRAVITY } from "../config/constants.js";
+import { TILE, GAME_HEIGHT, GRAVITY, BODY_H, BODY_W} from "../config/constants.js";
 import { LEVEL_1 } from "../data/level1.js";
 
 const SPEED = 220;
@@ -14,10 +14,13 @@ export class WorldScene extends Phaser.Scene {
         this.worldWidth = columns * TILE;
         this.invulnerable = false;
         this.stunned = false;
+		this.isDucking    = false;
+		this.duckBob = 0;
 
         this.createBackground();
         this.createGroups();
         this.buildLevel();
+		// this.startLavaAnimation();
         this.createPlayer();
         this.setupCollisions();
         this.setupCamera();
@@ -60,6 +63,7 @@ export class WorldScene extends Phaser.Scene {
         // Un grupo por tipo de objeto: cada tipo tendrá su propia regla de colisión
         this.solids = this.physics.add.staticGroup();    // bloquean
         this.hazards = this.physics.add.staticGroup();   // hacen daño
+		this.lavaTiles = [];
     }
 
     // ------------------------------------------------------------ nivel
@@ -68,6 +72,7 @@ export class WorldScene extends Phaser.Scene {
             line.split("").forEach((symbol, col) => {
                 if (symbol === "#") this.addTerrain(row, col);
                 if (symbol === "^") this.addSpikes(row, col);
+				if (symbol === "1") this.addLava(row, col);
                 if (symbol === "P") {
                     this.spawn = { x: col * TILE + TILE / 2, y: row * TILE + TILE / 2 };
                 }
@@ -77,7 +82,16 @@ export class WorldScene extends Phaser.Scene {
 
     addTerrain(row, col) {
         // Mira a los vecinos para saber si es esquina, borde o centro
-        const isSolid = (r, c) => LEVEL_1[r]?.[c] === "#";
+        // const isSolid = (r, c) => LEVEL_1[r]?.[c] === "#";
+
+		function isSolid(r, c) {
+			if (LEVEL_1[r] !== undefined && LEVEL_1[r][c] === "#") {
+				return true;
+			}
+			return false;
+		}
+
+		
         const isTop = !isSolid(row - 1, col);
         const isLeft = !isSolid(row, col - 1);
         const isRight = !isSolid(row, col + 1);
@@ -105,17 +119,27 @@ export class WorldScene extends Phaser.Scene {
         spikes.body.setOffset(0, TILE / 2);
     }
 
-    // ------------------------------------------------------------ jugador
-    createPlayer() {
-        // Rectángulo temporal; con tu SVG lo cambias por this.physics.add.sprite(x, y, "clave")
-        this.player = this.add.rectangle(this.spawn.x, this.spawn.y, TILE * 0.6, TILE * 0.9, 0xff595e);
-        this.physics.add.existing(this.player);
-        this.player.body.setCollideWorldBounds(true);
+	addLava(row, col) {
+		const lava = this.hazards.create(col * TILE, row * TILE, "lava-top").setOrigin(0);
+		lava.refreshBody();
+	}
 
-        // Límites del mundo: sin suelo, para poder caer por los fosos
-        this.physics.world.setBounds(0, 0, this.worldWidth, GAME_HEIGHT);
-        this.physics.world.setBoundsCollision(true, true, true, false);   // izq, der, arriba, abajo
-    }
+	createPlayer() {
+		// ANTES (roto): this.solid.create(x, y, w, h, key)  ❌
+		// AHORA: un sprite físico normal
+		this.player = this.physics.add.sprite(this.spawn.x, this.spawn.y, 'player-purple');
+		this.player.body.setCollideWorldBounds(true);
+
+		// Hitbox: 60% de ancho, 90% de alto, alineada abajo (pies)
+		this.player.body.setSize(BODY_W, BODY_H);
+		this.player.body.setOffset(
+			(this.player.width  - BODY_W) / 2,   // centrar horizontal
+			this.player.height - BODY_H          // pegar abajo
+		);
+
+		this.physics.world.setBounds(0, 0, this.worldWidth, GAME_HEIGHT);
+		this.physics.world.setBoundsCollision(true, true, true, false);
+	}
 
     setupCollisions() {
         this.physics.add.collider(this.player, this.solids);                            // bloquea
@@ -143,27 +167,107 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    update() {
-		this.layers.forEach((layer) => {
+	setDucking(ducking) {
+		this.isDucking = ducking;
+		const body = this.player.body;
+
+		const w      = TILE * 0.6;
+		const standH = TILE * 1.1;
+		const duckH  = TILE;
+
+		if (ducking) {
+			body.setSize(w, duckH);
+			body.setOffset((this.player.width - w) / 2, this.player.height - duckH);
+		} else {
+			body.setSize(w, standH);
+			body.setOffset((this.player.width - w) / 2, this.player.height - standH);
+		}
+	}
+
+	hurtPlayer() {
+		if (this.invulnerable) return;
+
+		if (this.isDucking) this.setDucking(false);   // te enderezas al recibir daño
+
+		this.invulnerable = true;
+		this.stunned      = true;
+
+		this.player.anims.play('player-hit', true);   // ← frame de golpe
+		this.player.body.setVelocity(-200, -350);
+		this.player.setAlpha(0.4);
+
+		this.time.delayedCall(250, () => { this.stunned = false; });
+		this.time.delayedCall(1000, () => {
+			this.invulnerable = false;
+			this.player.setAlpha(1);
+		});
+	}
+
+	update() {
+		this.layers.forEach(layer => {
 			layer.tilePositionX = this.cameras.main.scrollX * layer.parallax;
 		});
 
-        const body = this.player.body;
+		const body    = this.player.body;
+		const onGround = body.blocked.down;
 
-        if (!this.stunned) {
-            if (this.cursors.left.isDown) body.setVelocityX(-SPEED);
-            else if (this.cursors.right.isDown) body.setVelocityX(SPEED);
-            else body.setVelocityX(0);
-        }
+		// --- 1. Estado agachado ---
+		const wantsDuck = this.cursors.down.isDown && onGround && !this.stunned;
+		if (wantsDuck && !this.isDucking)       this.setDucking(true);
+		else if (!wantsDuck && this.isDucking)  this.setDucking(false);
 
-        if (this.cursors.up.isDown && body.blocked.down) body.setVelocityY(-JUMP_SPEED);
+		// --- 2. Movimiento horizontal ---
+		if (!this.stunned) {
+			// Agachado = 50% de velocidad (se siente pesado, como debe ser)
+			const speed = this.isDucking ? SPEED * 0.5 : SPEED;
 
-        // Cayó a un foso: reinicia el nivel
-        if (this.player.y > GAME_HEIGHT + TILE) this.scene.restart();
+			if (this.cursors.left.isDown) {
+				body.setVelocityX(-speed);
+				this.player.setFlipX(true);
+			} else if (this.cursors.right.isDown) {
+				body.setVelocityX(speed);
+				this.player.setFlipX(false);
+			} else {
+				body.setVelocityX(0);
+			}
+		}
+
+		// --- 3. Salto ---
+		if (this.cursors.up.isDown && onGround && !this.isDucking) {
+			body.setVelocityY(-JUMP_SPEED);
+		}
+
+		// --- 4. Animación según estado ---
+		this.updateAnimation(onGround);
+
+		// --- 5. Caída al vacío ---
+		if (this.player.y > GAME_HEIGHT + TILE) this.scene.restart();
+
+		// --- 6. Bob para simular crouch-walk ---
+		if (this.isDucking && Math.abs(body.velocity.x) > 10) {
+			this.duckBob += 0.35;
+			this.player.setAngle(Math.sin(this.duckBob) * 3);   // ±3°
+		} else if (this.player.angle !== 0) {
+			this.player.setAngle(0);
+			this.duckBob = 0;
+		}
 
 		this.debugText.setText(
-			`gravedad: ${this.physics.world.gravity.y}  vy: ${Math.round(body.velocity.y)}  en suelo: ${body.blocked.down}`
+			`gravedad: ${this.physics.world.gravity.y}  vy: ${Math.round(body.velocity.y)}  suelo: ${onGround}  duck: ${this.isDucking}`
 		);
+	}
 
-    }
+	updateAnimation(onGround) {
+		if (this.stunned) return;                       // hit anim se respeta
+
+		if (this.isDucking) {
+			this.player.anims.play('player-duck', true);
+		} else if (!onGround) {
+			this.player.anims.play('player-jump', true);
+		} else if (Math.abs(this.player.body.velocity.x) > 10) {
+			this.player.anims.play('player-walk', true);
+		} else {
+			this.player.anims.play('player-idle', true);
+		}
+	}
 }
