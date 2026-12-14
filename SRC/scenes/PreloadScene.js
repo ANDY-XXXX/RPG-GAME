@@ -18,8 +18,7 @@ export class PreloadScene extends Phaser.Scene {
             color: "#ffffff"
         }).setOrigin(0.5);
 
-        // ---- Fondos (los tuyos) ----
-        // ---- Fondos: cuadrados de la mitad del alto (dos apilados llenan la pantalla) ----
+        // Fondos ========
 		const bg = { width: GAME_HEIGHT / 2, height: GAME_HEIGHT / 2 };
 		this.load.svg("cloud", "ASSETS/Backgrounds/background_clouds.svg", bg);
 		this.load.svg("cloud-solid", "ASSETS/Backgrounds/background_solid_cloud.svg", bg);
@@ -28,20 +27,53 @@ export class PreloadScene extends Phaser.Scene {
         // ---- Terreno: se rasteriza al tamaño exacto de la celda (TILE x TILE) ----
         // const size = { width: TILE, height: TILE };
         const tiles = {
+			// Estructuras ============================================
             "grass-start":	        "terrain_grass_block_top_left.svg",
             "grass-middle":			"terrain_grass_block_top.svg",
             "grass-end":          	"terrain_grass_block_top_right.svg",
             "grass-bottom":       	"terrain_grass_block_center.svg",
             "grass-bottom-left":  	"terrain_grass_block_left.svg",
             "grass-bottom-right": 	"terrain_grass_block_right.svg",
+
+			// Obstaculos y enemigos ==================================
             "spikes":             	"spikes.svg",
 			"lava-top-low":		  	"lava_top_low.svg",
 			"lava-top":		  		"lava_top.svg",
 			"lava":				  	"lava.svg",
+
+			// Objetos y Puntos =======================================
+			"coin-gold":			"coin_gold.svg",
+			"coin-gold-side":		"coin_gold_side.svg",
+
+			"block-blue":			"block_blue.svg",
+			"block-exclamation":	"block_exclamation.svg",
+			"block-exclamation-active":	"block_exclamation_active.svg",
+			"key":					"key_yellow.svg",
+			"door-closed":			"door_closed.svg",
+			"door-closed-top":		"door_closed_top.svg",
+			"door-open":			"door_open.svg",
+			"door-open-top":		"door_open_top.svg",
         };
-        // Object.entries(tiles).forEach(([key, file]) => {
-        //     this.load.svg(key, `ASSETS/Tiles/${file}`, size);
-        // });
+
+		const hud = {
+			"hud-coin":               	"hud_coin.svg",
+			"hud-character-multiply": 	"hud_character_multiply.svg",
+			"hud-character-0":        	"hud_character_0.svg",
+			"hud-character-1":        	"hud_character_1.svg",
+			"hud-character-2":        	"hud_character_2.svg",
+			"hud-character-3":        	"hud_character_3.svg",
+			"hud-character-4":        	"hud_character_4.svg",
+			"hud-character-5":        	"hud_character_5.svg",
+			"hud-character-6":        	"hud_character_6.svg",
+			"hud-character-7":        	"hud_character_7.svg",
+			"hud-character-8":        	"hud_character_8.svg",
+			"hud-character-9":        	"hud_character_9.svg",
+			"hud-heart":              	"hud_heart.svg",
+			"hud-heart-half":         	"hud_heart_half.svg",
+			"hud-heart-empty":        	"hud_heart_empty.svg",
+
+			"hud-key":					"hud_key_yellow.svg",
+		};
 
 
 		const playerSprites = {
@@ -65,6 +97,8 @@ export class PreloadScene extends Phaser.Scene {
 
 		this.loadSvgs("Tiles", tiles, { width: TILE, height: TILE });
         this.loadSvgs("Characters", playerSprites, { width: PLAYER_SIZE, height: PLAYER_SIZE });
+		this.loadSvgs("Enemies", enemies, { width: TILE, height: TILE });
+		this.loadSvgs("Tiles",   hud,   { width: 50,   height: 50 });
 
     }
 
@@ -74,22 +108,28 @@ export class PreloadScene extends Phaser.Scene {
 	}
 
 	createAnimations() {
-    const anims = [
-        { key: 'player-idle', frames: ['player-purple-idle'],                                frameRate: 4,  repeat: -1 },
-        { key: 'player-walk', frames: ['player-purple-walk-a', 'player-purple-walk-b'],      frameRate: 8,  repeat: -1 },
-        { key: 'player-jump', frames: ['player-purple-jump'],                                frameRate: 1,  repeat: 0  },
-        { key: 'player-duck', frames: ['player-purple-duck'],                                frameRate: 1,  repeat: 0  },
-        { key: 'player-hit',  frames: ['player-purple-hit'],                                 frameRate: 1,  repeat: 0  },
-    ];
+		const anims = [
+			{ key: 'player-idle', frames: ['player-purple-idle'],                               frameRate: 4,  repeat: -1 },
+			{ key: 'player-walk', frames: ['player-purple-walk-a', 'player-purple-walk-b'],     frameRate: 8,  repeat: -1 },
+			{ key: 'player-jump', frames: ['player-purple-jump'],                               frameRate: 1,  repeat: 0  },
+			{ key: 'player-duck', frames: ['player-purple-duck'],                               frameRate: 1,  repeat: 0  },
+			{ key: 'player-hit',  frames: ['player-purple-hit'],                                frameRate: 1,  repeat: 0  },
+			{ key: 'bee-fly',     frames: ['bee-a', 'bee-b'], 									frameRate: 10, repeat: -1 },
+			{ key: 'bee-rest',    frames: ['bee-rest'],       									frameRate: 1,  repeat: 0  },
+			{ key: 'snail-walk',  frames: ['snail-walk-a', 'snail-walk-b'], 					frameRate: 4,  repeat: -1 },
+			{ key: 'snail-shell', frames: ['snail-shell'],   									frameRate: 1,  repeat: 0  },
+			{ key: 'coin-spin',   frames: ['coin-gold', 'coin-gold-side'], 						frameRate: 6,  repeat: -1 },
+		];
 
-    anims.forEach(({ key, frames, frameRate, repeat }) => {
-        if (this.anims.exists(key)) return;          // no duplicar si recargas la escena
-        this.anims.create({
-            key,
-            frames: frames.map(k => ({ key: k })),
-            frameRate,
-            repeat
-        });
-    });
-}
+		anims.forEach(({ key, frames, frameRate, repeat }) => {
+			if (this.anims.exists(key)) return;          // no duplicar si recargas la escena
+			this.anims.create({
+				key,
+				frames: frames.map(k => ({ key: k })),
+				frameRate,
+				
+				repeat
+			});
+		});
+	}
 }

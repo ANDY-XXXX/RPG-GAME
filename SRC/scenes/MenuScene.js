@@ -1,50 +1,62 @@
-export class MenuScene extends Phaser.Scene{
-	constructor(){
-		super("MenuScene");
-	}
+// ============================================================
+//  MenuScene.js
+//  Menú principal. Inicia WorldScene en el nivel 0.
+// ============================================================
 
-	create(){
-		// Optenemos en ancho y alto de la scala actual del canvas
-		const {width, height} = this.scale;
+export class MenuScene extends Phaser.Scene {
+    constructor() {
+        super("MenuScene");
+    }
 
-		// Agregamos syle a la interfaz de menu / pausa
-		this.add.rectangle(width / 2, height / 2, width, height, 0x182238);
-		var y = height * .18;
-		this.add.text(width / 2, y, "ANDY-GAME", {
-			fontFamily: "Arial",
-			fontSize: "30px",
-			color: "#f4f0dc",
-			fontStyle: "bold",
-			resolution: window.devicePixelRatio || 2
-		}).setOrigin(.5);
-		y = height * .28;
-		this.add.text(width / 2, y, "El juego esta en pausa", {
-			fontSize: "18px",
-			color: "#d4dae7",
-			resolution: window.devicePixelRatio || 2
-		}).setOrigin(0.5);
+    create() {
+        const { width, height } = this.scale;
 
-		// Buttom ==================================
-		const startButton = this.add.text(width / 2, height / 2, "INICIAR", {
-			fontSize: "30px",
-			color: "#b9c8e8",
-			backgroundColor:"#315b91",
-			padding:{ x:15, y:9},
-			radioBorde: "50px",
-			resolution: window.devicePixelRatio || 2
-		}).setOrigin(.5).setInteractive({ useHandCursor: true });
-		startButton.on("pointerover", () => startButton.setStyle({ backgroundColor: "#3b76bf" }));
-		startButton.on("pointerout", () => startButton.setStyle({ backgroundColor: "#315b91" }));
-		// Para tener respuesta tactil en movile 
-		startButton.on("pointerdown", () => this.scene.start("WorldScene"));
+        // ---------- Fondo ----------
+        this.add.rectangle(width / 2, height / 2, width, height, 0x182238);
 
-		y = height * .7;
-		this.add.text(width / 2, 410, "Pulsar ENTER", {
-			fontSize: "15px",
-			color: "#ffffff",
-			resolution: window.devicePixelRatio || 2
-		}).setOrigin(0.5);
+        // ---------- Título ----------
+        this.add.text(width / 2, height * 0.18, "ANDY-GAME", {
+            fontFamily: "Arial",
+            fontSize: "30px",
+            color: "#f4f0dc",
+            fontStyle: "bold",
+            resolution: window.devicePixelRatio || 2
+        }).setOrigin(0.5);
 
-		this.input.keyboard.once("keydown-ENTER", () => this.scene.start("WorldScene"));
-	}
+        // ---------- Subtítulo ----------
+        this.add.text(width / 2, height * 0.28, "El juego esta en pausa", {
+            fontSize: "18px",
+            color: "#d4dae7",
+            resolution: window.devicePixelRatio || 2
+        }).setOrigin(0.5);
+
+        // ---------- Botón INICIAR ----------
+        const startButton = this.add.text(width / 2, height / 2, "INICIAR", {
+            fontSize: "30px",
+            color: "#b9c8e8",
+            backgroundColor: "#315b91",
+            padding: { x: 15, y: 9 },
+            resolution: window.devicePixelRatio || 2
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        startButton.on("pointerover", () => startButton.setStyle({ backgroundColor: "#3b76bf" }));
+        startButton.on("pointerout",  () => startButton.setStyle({ backgroundColor: "#315b91" }));
+
+        // ⬇️ Pasa levelIndex: 0 al arrancar el juego
+        startButton.on("pointerdown", () => {
+            this.scene.start("WorldScene", { levelIndex: 0 });
+        });
+
+        // ---------- Texto de ayuda ----------
+        this.add.text(width / 2, 410, "Pulsar ENTER", {
+            fontSize: "15px",
+            color: "#ffffff",
+            resolution: window.devicePixelRatio || 2
+        }).setOrigin(0.5);
+
+        // ⬇️ Enter también empieza en el nivel 0
+        this.input.keyboard.once("keydown-ENTER", () => {
+            this.scene.start("WorldScene", { levelIndex: 0 });
+        });
+    }
 }

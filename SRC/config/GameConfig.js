@@ -23,7 +23,7 @@ export function CreateGameConfig(canvas){
 				// Gravedad del objeto
 				gravity : { y : GRAVITY },
 				// Solo para ver su hitbox 
-				debug: true
+				debug: false
 			}
 		},
 		// Las ecenas se cargaran del main.js
