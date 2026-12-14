@@ -26,10 +26,8 @@ export class LevelCompleteScene extends Phaser.Scene {
     create() {
         const { width, height } = this.scale;
 
-        // ---------- Overlay oscuro ----------
         this.add.rectangle(0, 0, width, height, 0x000000, 0.75).setOrigin(0);
 
-        // ---------- Título ----------
         const title = this.isLastLevel ? "¡JUEGO COMPLETADO!" : "¡NIVEL COMPLETADO!";
         this.add.text(width / 2, height * 0.22, title, {
             fontFamily: "Arial",
@@ -41,7 +39,6 @@ export class LevelCompleteScene extends Phaser.Scene {
             resolution: window.devicePixelRatio || 2
         }).setOrigin(0.5);
 
-        // ---------- Subtítulo: número de nivel ----------
         this.add.text(width / 2, height * 0.34, `Nivel ${this.levelIndex + 1}`, {
             fontFamily: "Arial",
             fontSize: "24px",
@@ -49,10 +46,10 @@ export class LevelCompleteScene extends Phaser.Scene {
             resolution: window.devicePixelRatio || 2
         }).setOrigin(0.5);
 
-        // ---------- Stats: monedas ----------
+        // Stats: monedas ----------
         const statY = height * 0.44;
         this.add.image(width / 2 - 50, statY, 'hud-coin').setScale(1.6);
-        this.add.text(width / 2 - 20, statY, `× ${this.coins}`, {
+        this.add.text(width / 2 - 20, statY, ` x ${this.coins}`, {
             fontFamily: "Arial",
             fontSize: "30px",
             fontStyle: "bold",
@@ -60,7 +57,7 @@ export class LevelCompleteScene extends Phaser.Scene {
             resolution: window.devicePixelRatio || 2
         }).setOrigin(0, 0.5);
 
-        // ---------- Botones ----------
+        // Botones ----------
         const btnY   = height * 0.65;
         const btnGap = 240;
 
@@ -89,7 +86,7 @@ export class LevelCompleteScene extends Phaser.Scene {
             );
         }
 
-        // ---------- Atajos de teclado ----------
+        // Atajos de teclado ----------
         this.input.keyboard.once("keydown-ENTER", () => {
             if (this.isLastLevel) this.scene.start("MenuScene");
             else                  this.scene.start("WorldScene", { levelIndex: this.levelIndex + 1 });

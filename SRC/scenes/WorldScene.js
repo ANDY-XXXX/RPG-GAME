@@ -1,7 +1,6 @@
 import { TILE, GAME_HEIGHT, GRAVITY, BODY_H, BODY_W } from "../config/constants.js";
-import { LEVELS } from "../data/levels.js";   // ⬅️ Todos los niveles
+import { LEVELS } from "../data/levels.js";
 
-// ---------- Constantes de gameplay ----------
 const SPEED        = 220;                                  // velocidad de caminar
 const JUMP_SPEED   = Math.sqrt(2 * GRAVITY * 2.5 * TILE);  // salto de 2.5 bloques
 const DUCK_MULT    = 0.5;                                  // agachado = 50% velocidad
@@ -64,7 +63,8 @@ export class WorldScene extends Phaser.Scene {
         // Debug 
         this.debugText = this.add.text(8, 8, "", { fontSize: "14px", color: "#ffffff" })
             .setScrollFactor(0)
-            .setDepth(100);
+            .setDepth(100)
+			.setVisible(false);
     }
 
     //  3. CONSTRUCCIÓN DEL MUNDO
@@ -95,7 +95,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     createGroups() {
-        // Un grupo por tipo de objeto → cada tipo tiene su propia regla de colisión
+        // Un grupo por tipo de objeto, cada tipo tiene su propia regla de colisión
         this.solids     = this.physics.add.staticGroup();  // bloquean al jugador
         this.hazards    = this.physics.add.staticGroup();  // hacen daño (spikes, lava)
         this.enemies    = this.physics.add.group();        // snails, bees
@@ -215,7 +215,7 @@ export class WorldScene extends Phaser.Scene {
             this.player.height - BODY_H          // pegar abajo
         );
 
-        // Límites del mundo: sin suelo abajo → puede caer al foso
+        // Límites del mundo: sin suelo abajo
         this.physics.world.setBounds(0, 0, this.worldWidth, GAME_HEIGHT);
         this.physics.world.setBoundsCollision(true, true, true, false);
     }
@@ -246,7 +246,7 @@ export class WorldScene extends Phaser.Scene {
     //  6. COLISIONES 
 
     setupCollisions() {
-        // ----- Jugador vs mundo -----
+        // Jugador vs mundo -----
         this.physics.add.collider(this.player, this.solids);
         this.physics.add.overlap (this.player, this.hazards,    () => this.hurtPlayer());
         this.physics.add.overlap (this.player, this.coins,      this.onPlayerCoinOverlap,     null, this);
@@ -254,19 +254,17 @@ export class WorldScene extends Phaser.Scene {
         this.physics.add.overlap (this.player, this.items,      this.onPlayerItemOverlap,     null, this);
         this.physics.add.collider(this.player, this.doors,      this.onPlayerDoorCollide,     null, this);
 
-        // ----- Enemigos vs mundo -----
+        //  Enemigos vs mundo -----
         this.physics.add.collider(this.enemies, this.solids, this.onEnemySolidCollide, null, this);
         this.physics.add.collider(this.enemies, this.enemies, this.onEnemyEnemyCollide, null, this);
 
-        // ----- Jugador vs enemigos (stomp o daño) -----
+        //  Jugador vs enemigos (stomp o daño) -----
         this.physics.add.overlap(this.player, this.enemies, this.onPlayerEnemyOverlap, null, this);
     }
 
-    // ============================================================
     //  7. ENEMIGOS
-    // ============================================================
 
-    // ---------- Spawn ----------
+    // Spawn ----------
     addEnemySpawn(type, row, col) {
         this.enemySpawns.push({
             type,
@@ -283,7 +281,6 @@ export class WorldScene extends Phaser.Scene {
         const key = data.type === 'snail' ? 'snail-walk-a' : 'bee-a';
         const enemy = this.enemies.create(data.x, data.y, key);
 
-        // Metadatos
         enemy.enemyType = data.type;
         enemy.spawnX    = data.x;
         enemy.spawnY    = data.y;
@@ -307,7 +304,7 @@ export class WorldScene extends Phaser.Scene {
         }
     }
 
-    // ---------- IA ----------
+    // Movimiento del bee ----------
     startBeePatrol(enemy) {
         // Reset de estado
         enemy.x = enemy.spawnX;
@@ -343,7 +340,7 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    // ---------- Callbacks de colisión ----------
+    // Callbacks de colisión ----------
     onEnemySolidCollide(enemy, _solid) {
         if (enemy.enemyType !== 'snail' || enemy.isDead) return;
 
@@ -351,7 +348,7 @@ export class WorldScene extends Phaser.Scene {
         if (enemy.body.blocked.left)       enemy.setVelocityX(60);
         else if (enemy.body.blocked.right) enemy.setVelocityX(-60);
 
-        // Invertido: si va a la derecha → flip activo
+        // Invertido: si va a la derecha, flip activo
         enemy.setFlipX(enemy.body.velocity.x > 0);
     }
 
@@ -378,7 +375,7 @@ export class WorldScene extends Phaser.Scene {
         }
     }
 
-    // ---------- Muerte y respawn ----------
+    // Muerte y respawn ----------
     stompEnemy(enemy) {
         if (enemy.isDead) return;
         enemy.isDead = true;
@@ -390,7 +387,7 @@ export class WorldScene extends Phaser.Scene {
         if (enemy.bobTween)    enemy.bobTween.stop();
 
         if (enemy.enemyType === 'snail') {
-            // ---- Snail: se mete en su caparazón ----
+            // Snail: se mete en su caparazón ----
             enemy.anims.stop();
             enemy.setTexture('snail-shell');
 
@@ -410,7 +407,7 @@ export class WorldScene extends Phaser.Scene {
                 }
             });
         } else {
-            // ---- Bee: aplastada y fade ----
+            // Bee: aplastada ----
             this.tweens.add({
                 targets: enemy,
                 scaleY: 0.3, scaleX: 1.3, alpha: 0,
@@ -443,9 +440,7 @@ export class WorldScene extends Phaser.Scene {
         }
     }
 
-    // ============================================================
     //  8. MONEDAS
-    // ============================================================
 
     addCoin(row, col) {
         const coin = this.coins.create(col * TILE + TILE / 2, row * TILE + TILE / 2, 'coin-gold');
@@ -485,11 +480,9 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    // ============================================================
     //  9. BLOQUE ROMPIBLE + LLAVE + PUERTA
-    // ============================================================
 
-    // ---------- Bloque rompible (2 etapas) ----------
+    // Bloque rompible (2 etapas) ----------
     onPlayerBreakableCollide(player, block) {
         if (block.isBroken) return;
 
@@ -503,7 +496,7 @@ export class WorldScene extends Phaser.Scene {
         block.hitCount++;
 
         if (block.hitCount === 1) {
-            // ---- PRIMER GOLPE: activar el bloque ----
+            // PRIMER GOLPE: activar el bloque ----
             block.setTexture('block-exclamation-active');
 
             this.tweens.add({
@@ -516,7 +509,7 @@ export class WorldScene extends Phaser.Scene {
             // Rebote al jugador para que se sienta el impacto
             if (player.body.touching.up) player.body.setVelocityY(120);
         } else {
-            // ---- SEGUNDO GOLPE: romper y soltar llave ----
+            // SEGUNDO GOLPE: romper y soltar llave ----
             this.breakBlock(block);
         }
     }
@@ -588,7 +581,7 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    // ---------- Puerta ----------
+    // Puerta ----------
     onPlayerDoorCollide(player, door) {
         if (this.doorOpened) return;
         if (!this.hasKey) return;   // sin llave: colisión normal, bloquea
@@ -611,7 +604,7 @@ export class WorldScene extends Phaser.Scene {
         this.time.delayedCall(600, () => this.showLevelComplete());
     }
 
-    // ⬇️ AHORA lanza la escena de resumen, no muestra texto local
+    // Menu de continuar o repetir
     showLevelComplete() {
         this.scene.start("LevelCompleteScene", {
             levelIndex:  this.levelIndex,
@@ -621,15 +614,13 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    // ============================================================
-    //  10. HUD
-    // ============================================================
+    // HUD
 
     createHud() {
         const depth  = 100;
         const margin = 24;
 
-        // ---------- Monedas (arriba-izquierda) ----------
+        //  Monedas (arriba-izquierda) ----------
         const coinY = margin;
         const coinX = margin;
 
@@ -652,7 +643,7 @@ export class WorldScene extends Phaser.Scene {
         }
         this.updateCoinHud();
 
-        // ---------- Corazones (arriba-derecha) ----------
+        //  Corazones (arriba-derecha) ----------
         const numHearts  = this.maxHealth / 2;
         const heartGap   = 32;
         const heartHalfW = 16;
@@ -669,7 +660,7 @@ export class WorldScene extends Phaser.Scene {
         }
         this.updateHeartsHud();
 
-        // ---------- Llave (debajo de las monedas) ----------
+        // Llave (debajo de las monedas) ----------
         this.keyHudIcon = this.add.image(margin + 16, margin + 46, 'hud-key')
             .setScrollFactor(0).setDepth(depth).setVisible(false);
     }
@@ -700,9 +691,7 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    // ============================================================
-    //  11. DAÑO Y MUERTE DEL JUGADOR
-    // ============================================================
+    // DAÑO Y MUERTE DEL JUGADOR
 
     hurtPlayer() {
         if (this.invulnerable) return;
@@ -718,7 +707,7 @@ export class WorldScene extends Phaser.Scene {
             return;
         }
 
-        // --- Feedback ---
+        // Feedback ---
         this.invulnerable = true;
         this.stunned      = true;
 
@@ -744,12 +733,10 @@ export class WorldScene extends Phaser.Scene {
         });
     }
 
-    // ============================================================
-    //  12. UPDATE (input + física + animación)
-    // ============================================================
+    // UPDATE (input + física + animación)
 
     update() {
-        // ---------- Parallax ----------
+        // Parallax ----------
         this.layers.forEach(layer => {
             layer.tilePositionX = this.cameras.main.scrollX * layer.parallax;
         });
@@ -757,12 +744,12 @@ export class WorldScene extends Phaser.Scene {
         const body     = this.player.body;
         const onGround = body.blocked.down;
 
-        // ---------- 1. Agacharse ----------
+        // Agacharse ----------
         const wantsDuck = this.cursors.down.isDown && onGround && !this.stunned;
         if (wantsDuck && !this.isDucking)       this.setDucking(true);
         else if (!wantsDuck && this.isDucking)  this.setDucking(false);
 
-        // ---------- 2. Movimiento horizontal ----------
+        // Movimiento horizontal ----------
         if (!this.stunned) {
             const speed = this.isDucking ? SPEED * DUCK_MULT : SPEED;
 
@@ -777,20 +764,20 @@ export class WorldScene extends Phaser.Scene {
             }
         }
 
-        // ---------- 3. Salto ----------
+        // Salto ----------
         if (this.cursors.up.isDown && onGround && !this.isDucking) {
             body.setVelocityY(-JUMP_SPEED);
         }
 
-        // ---------- 4. Animación según estado ----------
+        //  Animación según estado ----------
         this.updateAnimation(onGround);
 
-        // ---------- 5. Caída al vacío: reinicia el mismo nivel ----------
+        // Caída al vacío: reinicia el mismo nivel ----------
         if (this.player.y > GAME_HEIGHT + TILE) {
             this.scene.restart({ levelIndex: this.levelIndex });
         }
 
-        // ---------- 6. Bob al caminar agachado ----------
+        // Bob al caminar agachado ----------
         if (this.isDucking && Math.abs(body.velocity.x) > 10) {
             this.duckBob += 0.35;
             this.player.setAngle(Math.sin(this.duckBob) * 3);
@@ -799,7 +786,7 @@ export class WorldScene extends Phaser.Scene {
             this.duckBob = 0;
         }
 
-        // ---------- 7. Debug ----------
+        // Debug ----------
         this.debugText.setText(
             `nivel: ${this.levelIndex + 1}  ` +
             `gravedad: ${this.physics.world.gravity.y}  ` +
@@ -822,15 +809,9 @@ export class WorldScene extends Phaser.Scene {
         }
     }
 
-    // ============================================================
-    //  13. HELPERS DE ANIMACIÓN
-    // ============================================================
+    // HELPERS DE ANIMACIÓN
 
     animateHeartDamage() {
-        // El corazón que cambia de estado es floor(health / 2):
-        //   health=5 → 2 (lleno→medio)     health=4 → 2 (medio→vacío)
-        //   health=3 → 1                   health=2 → 1
-        //   health=1 → 0                   health=0 → 0 (muere)
         const idx = Phaser.Math.Clamp(
             Math.floor(this.health / 2),
             0,
